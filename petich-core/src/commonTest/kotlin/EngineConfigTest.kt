@@ -175,7 +175,7 @@ class EngineConfigTest {
         invalid.forEach { build ->
             val failed =
                 try {
-                    build()
+                    val _ = build()
                     false
                 } catch (e: IllegalArgumentException) {
                     true

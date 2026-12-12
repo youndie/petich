@@ -75,12 +75,13 @@ internal suspend fun Driver.createSchema(tables: PostgresHarness.Tables) {
         outboxEvents = tables.outbox,
         idempotencyKeys = tables.idempotency,
         scheduledJobs = tables.schedule,
-    ).forEach { execute(it).getOrThrow() }
+    ).forEach { val _ = execute(it).getOrThrow() }
 }
 
 /** Empty every table this module's tests write to. */
 internal suspend fun Driver.truncate(tables: PostgresHarness.Tables) {
-    execute(
-        "TRUNCATE ${tables.petiches}, ${tables.outbox}, ${tables.idempotency}, ${tables.schedule}",
-    ).getOrThrow()
+    val _ =
+        execute(
+            "TRUNCATE ${tables.petiches}, ${tables.outbox}, ${tables.idempotency}, ${tables.schedule}",
+        ).getOrThrow()
 }
