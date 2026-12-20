@@ -4,9 +4,11 @@ plugins {
     alias(libs.plugins.sborkaKmp)
     alias(libs.plugins.sborkaLint)
     alias(libs.plugins.sborkaPublish)
-    // Instruments nothing unless `mutationTest` is asked for, so the published klibs and jars are
-    // the same with it as without it (B-67).
-    alias(libs.plugins.kaputt)
+    // kaputt through sborka's convention (B-67): instruments nothing unless `mutationTest` is asked
+    // for, so the published klibs and jars are the same with it as without it. By default it mutates
+    // the lines changed since origin/main; the jvm target verifies, and
+    // `-Pmutation.targets=jvm,linuxX64` adds the native one on a Linux host.
+    alias(libs.plugins.sborkaMutation)
 }
 
 kotlin {
@@ -49,10 +51,3 @@ kotlin {
     }
 }
 
-// What `mutationTest` checks by default: the lines this branch changed against main — the question a
-// change asks of its own tests. The jvm target verifies; `-Pmutation.targets=jvm,linuxX64` adds the
-// native one, on a Linux host.
-mutation {
-    since.set("origin/main")
-    changedLinesOnly.set(true)
-}
