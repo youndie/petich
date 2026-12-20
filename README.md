@@ -647,6 +647,23 @@ it compiles rather than at class loading. It was briefly 25 — not because anyt
 but because that was the JDK the build ran on, which is the accident a named floor exists to
 prevent.
 
+#### Mutation testing
+
+`:petich-core` is checked by [kaputt](https://github.com/youndie/kaputt): a mutant is a change to
+the compiled `commonMain`, and the question is which of them no test notices.
+
+```bash
+git fetch origin main
+./gradlew :petich-core:mutationTest                                    # lines changed since origin/main
+./gradlew :petich-core:mutationTest -Pmutation.tests=LinePetichTracerTest
+./gradlew :petich-core:mutationTest -Pmutation.targets=jvm,linuxX64    # the native target too, on Linux
+```
+
+The report is `petich-core/build/reports/mutation-test/`, each survivor named by its line and the
+change (`LinePetichTracer.kt:138 replaced '||' with '&&'`). In the first run (B-67) the jvm verdicts
+and the native ones — taken on `macosArm64`, added for the trial only — were the same for all 76
+mutants, so the native target is opt-in.
+
 ### 📄 License
 
 MIT.
