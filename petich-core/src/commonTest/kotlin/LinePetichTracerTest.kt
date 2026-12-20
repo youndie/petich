@@ -45,6 +45,12 @@ class LinePetichTracerTest {
 
     private val tracer = LinePetichTracer(replica = "api-1", clock = { 1727200000000 }, write = {})
 
+    private companion object {
+        const val SAGA = "order-1"
+        const val TYPE = "order"
+        const val PREFIX = "petich.trace ts=1727200000000 replica=api-1 saga=order-1 type=order"
+    }
+
     @Test
     fun `a member event names the saga and the member`() {
         assertEquals(
@@ -70,6 +76,64 @@ class LinePetichTracerTest {
                 ),
             ),
         )
+    }
+
+    @Test
+    fun `every kind of event writes the fields it is grepped by`() {
+        // B-68: of these, only the member events, RollbackStarted, PassStarted and Finished were
+        // pinned, and each field name below could be emptied with the suite green.
+        val member = "phase=EXECUTION index=1 key=hold"
+        val expected =
+            listOf(
+                PetichTraceEvent.PassRetried(SAGA, TYPE, 2) to "PassRetried attempt=2",
+                PetichTraceEvent.MemberRejected(SAGA, TYPE, PetichPhase.EXECUTION, 1, "hold", "no") to
+                    "MemberRejected $member reason=no",
+                PetichTraceEvent.MemberFailed(SAGA, TYPE, PetichPhase.EXECUTION, 1, "hold", "boom", true) to
+                    "MemberFailed $member thrown=true reason=boom",
+                PetichTraceEvent.MemberTimedOut(SAGA, TYPE, PetichPhase.EXECUTION, 1, "hold", "20ms") to
+                    "MemberTimedOut $member reason=20ms",
+                PetichTraceEvent.MemberSuspended(SAGA, TYPE, PetichPhase.EXECUTION, 1, "hold", "CONFIRM") to
+                    "MemberSuspended $member action=CONFIRM",
+                PetichTraceEvent.MemberResuspended(SAGA, TYPE, PetichPhase.EXECUTION, 1, "hold", "AGAIN") to
+                    "MemberResuspended $member action=AGAIN",
+                PetichTraceEvent.StepUndone(SAGA, TYPE, PetichPhase.EXECUTION, 1, "hold") to "StepUndone $member",
+                PetichTraceEvent.AnnouncementFailed(SAGA, TYPE, "notify", "down") to
+                    "AnnouncementFailed key=notify reason=down",
+                PetichTraceEvent.ClaimWon(SAGA, TYPE, SweepQueue.EXPIRED) to "ClaimWon queue=EXPIRED",
+                PetichTraceEvent.ClaimLost(SAGA, TYPE, SweepQueue.STUCK) to "ClaimLost queue=STUCK",
+                PetichTraceEvent.RollbackGaveUp(SAGA, TYPE, "hold", 3, false) to
+                    "RollbackGaveUp key=hold attempt=3 exhausted=false",
+                PetichTraceEvent.RollbackGaveUp(SAGA, TYPE, null, 5, true) to
+                    "RollbackGaveUp key=- attempt=5 exhausted=true",
+                PetichTraceEvent.ChainRefused(SAGA, TYPE, PetichPhase.EXECUTION, 1) to
+                    "ChainRefused phase=EXECUTION index=1",
+            )
+        for ((event, tail) in expected) {
+            assertEquals("$PREFIX event=$tail", tracer.line(event))
+        }
+    }
+
+    @Test
+    fun `a value is quoted whenever a reader splitting the line would cut it`() {
+        // Quoted: anything with a space, a quote, an `=` or other whitespace, and the empty value.
+        // Inside quotes a backslash, a quote and a newline are escaped, so the line stays one line.
+        val cases =
+            listOf(
+                "plain" to "plain",
+                "" to "\"\"",
+                "a=b" to "\"a=b\"",
+                "say\"hi" to "\"say\\\"hi\"",
+                "tab\there" to "\"tab\there\"",
+                "two\nlines" to "\"two\\nlines\"",
+                "C:\\tmp is full" to "\"C:\\\\tmp is full\"",
+            )
+        for ((reason, written) in cases) {
+            assertEquals(
+                "$PREFIX event=AnnouncementFailed key=notify reason=$written",
+                tracer.line(PetichTraceEvent.AnnouncementFailed(SAGA, TYPE, "notify", reason)),
+                "reason ${reason.encodeToByteArray().toList()}",
+            )
+        }
     }
 
     @Test

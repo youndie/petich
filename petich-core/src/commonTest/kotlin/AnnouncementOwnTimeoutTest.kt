@@ -1,5 +1,6 @@
 package io.github.youndie.petich
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
@@ -176,6 +177,43 @@ class AnnouncementOwnTimeoutTest {
             assertEquals(emptyList(), metrics.reasons, "the caller going away is not an announcement failing")
             assertEquals(0, metrics.compensations)
             assertTrue(repository.row?.status != PetichStatus.COMPLETED, "${repository.row}")
+        }
+
+    /** Throws [thrown] from the body, while the engine's own coroutine is still active. */
+    private class Throws(
+        private val thrown: () -> Throwable,
+    ) : PetichAnnouncement<OrderPayload> {
+        override suspend fun announce(
+            ctx: PetichAnnouncementContext,
+            payload: OrderPayload,
+        ): Unit = throw thrown()
+    }
+
+    @Test
+    fun `a cancellation from inside the body is named by its message or its class or a word`() =
+        runBlocking {
+            // B-68: the reason a failed announcement is counted and traced under. Nothing pinned the
+            // two fallbacks: a cancellation with no message, and one whose class has no name.
+            val metrics = Failures()
+            for (thrown in listOf<() -> Throwable>(
+                { CancellationException("the client gave up") },
+                { CancellationException(null as String?) },
+                { object : CancellationException(null as String?) {} },
+            )) {
+                PetichEngine(
+                    repository = RowRepository(),
+                    metrics = metrics,
+                    definitions =
+                        listOf(
+                            petichDefinition<OrderPayload>("order") {
+                                step("reserve", Reserve(mutableListOf()))
+                                announce("notify", Throws(thrown))
+                            },
+                        ),
+                ).process(order())
+            }
+
+            assertEquals(listOf("the client gave up", "CancellationException", "cancelled"), metrics.reasons)
         }
 
     private fun order() =
