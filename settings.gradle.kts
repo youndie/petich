@@ -17,9 +17,6 @@ pluginManagement {
                 // `ru.workinprogress` any more, and a filter naming a group the server is never asked
                 // about reads as a dependency that is still there.
                 includeGroupByRegex("io\\.github\\.youndie.*")
-                // kaputt's plugin marker (B-67): a marker's group is the plugin id, and the fork
-                // kept the original's.
-                includeGroup("dev.pott.kaputt")
             }
         }
         mavenCentral()
@@ -31,7 +28,7 @@ plugins {
     id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
     // Repositories with content filters, the shared `wip` catalog, and the check that this
     // repository's `.editorconfig` is the one the rest of them use.
-    id("io.github.youndie.sborka.settings") version "0.5.0.142"
+    id("io.github.youndie.sborka.settings") version "0.5.0.147"
 }
 
 // The engine core: the saga itself, the interceptor pipeline, compensation, suspend/resume.

@@ -649,8 +649,9 @@ prevent.
 
 #### Mutation testing
 
-`:petich-core` is checked by [kaputt](https://github.com/youndie/kaputt): a mutant is a change to
-the compiled `commonMain`, and the question is which of them no test notices.
+`:petich-core` is checked by [kaputt](https://github.com/youndie/kaputt), applied by sborka's
+`sborka.mutation` convention, which also pins its version: a mutant is a change to the compiled
+`commonMain`, and the question is which of them no test notices.
 
 ```bash
 git fetch origin main
