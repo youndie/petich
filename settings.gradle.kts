@@ -17,6 +17,9 @@ pluginManagement {
                 // `ru.workinprogress` any more, and a filter naming a group the server is never asked
                 // about reads as a dependency that is still there.
                 includeGroupByRegex("io\\.github\\.youndie.*")
+                // kaputt's plugin marker (B-67): a marker's group is the plugin id, and the fork
+                // kept the original's.
+                includeGroup("dev.pott.kaputt")
             }
         }
         mavenCentral()

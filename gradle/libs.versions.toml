@@ -4,6 +4,11 @@
 # publishes carries `kotlin`, so there is no Kotlin version in this file to drift from the rest
 # of the portfolio.
 sborka = "0.5.0.142"
+# Mutation testing of :petich-core (B-67): the portfolio's fork of kaputt, from its `snapshots`
+# branch. It mutates the Kotlin IR of commonMain once and verifies the mutants on any target, and a
+# run can be limited to the lines a branch changed. The plugin id is the original's, and so is the
+# marker's group.
+kaputt = "0.1.0.5"
 ktor = "3.6.0"
 chronik = "0.2.0"
 exposed = "1.6.1"
@@ -56,3 +61,4 @@ sborkaKmp = { id = "io.github.youndie.sborka.kmp", version.ref = "sborka" }
 sborkaLint = { id = "io.github.youndie.sborka.lint", version.ref = "sborka" }
 sborkaJvm = { id = "io.github.youndie.sborka.jvm", version.ref = "sborka" }
 sborkaPublish = { id = "io.github.youndie.sborka.publish", version.ref = "sborka" }
+kaputt = { id = "dev.pott.kaputt", version.ref = "kaputt" }
