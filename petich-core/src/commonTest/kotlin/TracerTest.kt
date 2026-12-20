@@ -360,6 +360,30 @@ class TracerTest {
      * type and not to it does not compile; one added to both and sent by nothing fails the assertion.
      */
     @Test
+    fun `a resume nobody contends takes one pass`() =
+        runBlocking {
+            // B-68: a resume claims the row by writing its start (B-66), and a claim that is won must
+            // not be read as lost. Read as lost, it throws, the pass is run again, and the saga ends
+            // the same — so only the trace and the retry counter can tell, and neither was asked.
+            val recorder = Recorder()
+            val rows = Rows()
+            val parks =
+                engine(rows, recorder) {
+                    step("a", Does(act = { it.suspendFor("CONFIRM", 1.minutes) }))
+                    step("b", Does())
+                }
+            parks.process(order("parked"))
+            assertEquals(PetichStatus.PENDING_SIGNATURE, rows.rows["parked"]?.status, recorder.dump())
+
+            recorder.events.clear()
+            val result = parks.process(checkNotNull(rows.rows["parked"]))
+
+            assertTrue(result is PetichResult.Success, "$result\n${recorder.dump()}")
+            assertEquals(1, recorder.events.count { it is PassStarted }, recorder.dump())
+            assertEquals(0, recorder.events.count { it is PassRetried }, recorder.dump())
+        }
+
+    @Test
     fun `every kind of event is sent by at least one scenario`() =
         runBlocking {
             val recorder = Recorder()

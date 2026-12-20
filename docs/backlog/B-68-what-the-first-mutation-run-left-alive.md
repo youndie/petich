@@ -1,7 +1,7 @@
 ---
 id: B-68
 title: "What the first mutation run left alive is tested or named"
-status: open
+status: done
 priority: P2
 size: S
 stage: stage-13-mutation
@@ -30,6 +30,23 @@ below; none was a defect in the engine.
   `processWithRetry` runs the pass again, and the second pass reaches the same result. Only one extra
   `onOptimisticRetry` and a `PassRetried` event show it. No test says that an uncontested resume takes one
   pass.
+
+## Done
+
+Four tests, no change to the engine:
+
+- **`LinePetichTracerTest`:**
+  - `every kind of event writes the fields it is grepped by` pins the line of each event the suite did not pin, including a `RollbackGaveUp` with no key, written `key=-`.
+  - `a value is quoted whenever a reader splitting the line would cut it` covers an empty value, `=`, a lone quote, a tab, a newline, and a backslash inside a quoted value.
+- **`AnnouncementOwnTimeoutTest`:** `a cancellation from inside the body is named by its message or its class or a word` covers three cases: a message, no message, and an anonymous class with no message. An anonymous class has no simple name on the JVM or on `macosArm64`, so it gets `cancelled`.
+- **`TracerTest`:** `a resume nobody contends takes one pass` asserts one `PassStarted` and no `PassRetried`. The `Petich.kt:1622` mutant, applied by hand, fails this test and no other.
+
+The B-67 replay, on jvm and on `macosArm64`: **76 mutants, 75 killed**, about 23 s on jvm and 81 s on native,
+link included. One survives, and it is equivalent:
+
+- `LinePetichTracer.kt:40`, `"unknown"` → `""`. This is the fallback for an event class with no simple name.
+  `PetichTraceEvent` is sealed, and every implementation is a named data class in this module, so
+  the fallback cannot be reached.
 
 ## Acceptance
 
